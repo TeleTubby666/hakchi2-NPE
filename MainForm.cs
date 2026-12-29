@@ -180,6 +180,7 @@ namespace com.clusterrr.hakchi_gui
         {
             try
             {
+                InitializeReadBack();
                 SyncConsoleType();
                 InternalMods = from m in Directory.GetFiles(Path.Combine(Program.BaseDirectoryInternal, "mods/hmods")) select Path.GetFileNameWithoutExtension(m);
                 LoadPresets();
@@ -187,6 +188,7 @@ namespace com.clusterrr.hakchi_gui
                 var version = Assembly.GetExecutingAssembly().GetName().Version;
                 Text = string.Format("hakchi2 - v{0}.{1:D2}{2}", version.Major, version.Build, (version.Revision < 10) ?
                     ("rc" + version.Revision.ToString()) : (version.Revision > 20 ? ((char)('a' + (version.Revision - 20) / 10)).ToString() : ""))
+ + " + read-back test 2"
 #if DEBUG
  + " (debug version"
 #if VERY_DEBUG
@@ -1575,6 +1577,7 @@ namespace com.clusterrr.hakchi_gui
 
         private void timerConnectionCheck_Tick(object sender, EventArgs e)
         {
+            if (Clovershell == null) return; // a message box in FormInitialize already lets the timer run
             toolStripStatusConnectionIcon.Image = Clovershell.IsOnline ? Resources.green : Resources.red;
             toolStripStatusConnectionIcon.ToolTipText = Clovershell.IsOnline ? "Online" : "Offline";
         }

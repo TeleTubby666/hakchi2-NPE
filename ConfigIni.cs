@@ -614,7 +614,18 @@ namespace com.clusterrr.hakchi_gui
             var configFullDir = Path.Combine(Program.BaseDirectoryExternal, ConfigDir);
             var fileName = Path.Combine(configFullDir, ConfigFile);
             Directory.CreateDirectory(configFullDir);
-            File.WriteAllLines(fileName, configLines.ToArray());
+            // A crash while writing must not cost the list: write a new file first, keep the previous one as .bak
+            var tempName = fileName + ".new";
+            using (var file = new FileStream(tempName, FileMode.Create, FileAccess.Write))
+            {
+                var data = new System.Text.UTF8Encoding(false).GetBytes(string.Join("\r\n", configLines.ToArray()) + "\r\n");
+                file.Write(data, 0, data.Length);
+                file.Flush();
+            }
+            if (File.Exists(fileName))
+                File.Replace(tempName, fileName, fileName + ".bak");
+            else
+                File.Move(tempName, fileName);
         }
 
         public static Dictionary<string, string> GetConfigDictionary()

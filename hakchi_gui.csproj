@@ -511,6 +511,11 @@
     <Compile Include="Apps\NesGame.cs" />
     <Compile Include="Apps\NesMiniApplication.cs" />
     <Compile Include="Program.cs" />
+    <Compile Include="ReadBack.cs" />
+    <Compile Include="ReadBackTest.cs" />
+    <Compile Include="ReadBackForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="SearchForm.cs">
       <SubType>Form</SubType>

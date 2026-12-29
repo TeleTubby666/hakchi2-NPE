@@ -142,6 +142,18 @@ namespace com.clusterrr.hakchi_gui
                                     Directory.Delete(dir, true);
                             }
 
+                        // hakchi.exe alone cannot work, say so instead of failing later
+                        foreach (var dir in new string[] { "data", "languages", Path.Combine("mods", "hmods"), "tools" })
+                            if (!Directory.Exists(Path.Combine(BaseDirectoryInternal, dir)))
+                            {
+                                bool german = Thread.CurrentThread.CurrentUICulture.TwoLetterISOLanguageName == "de";
+                                MessageBox.Show(string.Format(german
+                                    ? "Der Ordner \"{0}\" fehlt neben der hakchi.exe. Bitte das Zip komplett entpacken und hakchi.exe von dort starten."
+                                    : "The folder \"{0}\" is missing next to hakchi.exe. Please unpack the whole zip and start hakchi.exe from there.", dir),
+                                    "hakchi2", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                                return;
+                            }
+
                         Debug.WriteLine("Starting, version: " + Assembly.GetExecutingAssembly().GetName().Version);
                         Application.EnableVisualStyles();
                         Application.SetCompatibleTextRenderingDefault(false);
