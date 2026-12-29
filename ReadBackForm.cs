@@ -68,7 +68,7 @@ namespace com.clusterrr.hakchi_gui
     {
         public readonly CheckBox Replace = new CheckBox(), Selection = new CheckBox(), Folders = new CheckBox(), Settings = new CheckBox();
 
-        public ReadBackResultForm(ReadBack r, string summary)
+        public ReadBackResultForm(ReadBack r, string summary, string foldersMode)
         {
             Text = ReadBackText.T("Reading from the console: differences", "Vom Mini zurücklesen: Unterschiede");
             Font = SystemFonts.MessageBoxFont;
@@ -81,14 +81,13 @@ namespace com.clusterrr.hakchi_gui
                 Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Text = summary, TabStop = false,
                 Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, BackColor = SystemColors.Window
             };
-            box.SetBounds(12, 12, 596, 316);
+            box.SetBounds(12, 12, 596, 300);
             Controls.Add(box);
-            int y = 338;
+            int y = 322;
             Add(Selection, ref y, true, true, ReadBackText.T("Tick exactly the games that are on the console", "Genau die Spiele ankreuzen, die auf dem Mini sind"));
             Add(Replace, ref y, r.DifferentGames.Count > 0, r.DifferentGames.Count > 0,
                 ReadBackText.T("Replace games that differ with the console's version", "Abweichende Spiele durch die Fassung vom Mini ersetzen"));
-            Add(Folders, ref y, r.FolderCount > 0, r.FolderCount > 0,
-                ReadBackText.T("Take over the folders (sets the folder mode to \"Custom\")", "Ordner übernehmen (stellt den Ordnermodus auf „Benutzerdefiniert“)"));
+            Add(Folders, ref y, r.FoldersDiffer, r.FoldersDiffer, ReadBackText.T("Folder mode as on the console: ", "Ordnermodus wie auf dem Mini: ") + foldersMode);
             Add(Settings, ref y, r.Settings.Count > 0, r.Settings.Count > 0, ReadBackText.T("Take over the settings", "Einstellungen übernehmen"));
             var ok = new Button() { Text = ReadBackText.T("Take over", "Übernehmen"), DialogResult = DialogResult.OK, Anchor = AnchorStyles.Bottom | AnchorStyles.Right };
             ok.SetBounds(396, 460, 102, 28);
@@ -107,8 +106,9 @@ namespace com.clusterrr.hakchi_gui
             box.Checked = value;
             box.Enabled = enabled;
             box.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            box.SetBounds(14, y, 594, 24);
-            y += 28;
+            int height = box == Folders ? 40 : 24; // names of the folder modes can need two lines
+            box.SetBounds(14, y, 594, height);
+            y += height + 4;
             Controls.Add(box);
         }
     }
@@ -168,6 +168,33 @@ namespace com.clusterrr.hakchi_gui
             return s.ToString();
         }
 
+        ToolStripMenuItem FoldersModeItem(NesMenuCollection.SplitStyle mode)
+        {
+            switch ((byte)mode)
+            {
+                case 0: return disablePagefoldersToolStripMenuItem;
+                case 2: return automaticToolStripMenuItem;
+                case 3: return automaticOriginalToolStripMenuItem;
+                case 4: return pagesToolStripMenuItem;
+                case 5: return pagesOriginalToolStripMenuItem;
+                case 6: return foldersToolStripMenuItem;
+                case 7: return foldersOriginalToolStripMenuItem;
+                case 8: return foldersSplitByFirstLetterToolStripMenuItem;
+                case 9: return foldersSplitByFirstLetterOriginalToolStripMenuItem;
+                default: return customToolStripMenuItem;
+            }
+        }
+
+        // SyncConsoleType does not update these ticks
+        void ShowFoldersMode()
+        {
+            foreach (var item in pagesfoldersTypeToolStripMenuItem.DropDownItems)
+                if (item is ToolStripMenuItem && item != maximumGamesPerFolderToolStripMenuItem)
+                    (item as ToolStripMenuItem).Checked = item == FoldersModeItem(ConfigIni.FoldersMode);
+            foreach (ToolStripMenuItem item in maximumGamesPerFolderToolStripMenuItem.DropDownItems)
+                item.Checked = (byte)item.Tag == ConfigIni.MaxGamesPerFolder;
+        }
+
         void ReadBackFromConsole()
         {
             try
@@ -176,13 +203,13 @@ namespace com.clusterrr.hakchi_gui
                 if (!WaitingClovershellForm.WaitForDevice(this)) return;
 #endif
                 SaveConfig(); // the state shown now is the one that gets compared and backed up
-                var readBack = new ReadBack((from NesDefaultGame g in checkedListBoxDefaultGames.Items select g.Code));
+                var readBack = new ReadBack((from NesDefaultGame g in checkedListBoxDefaultGames.Items select g));
                 using (var progress = new ReadBackProgressForm(readBack))
                 {
                     progress.ShowDialog(this);
                     if (progress.Error != null) throw progress.Error;
                 }
-                using (var form = new ReadBackResultForm(readBack, ReadBackSummary(readBack)))
+                using (var form = new ReadBackResultForm(readBack, ReadBackSummary(readBack), FoldersModeItem(readBack.FoldersMode).Text))
                 {
 #if READBACK_TEST
                     ReadBackTest(form);
@@ -199,12 +226,10 @@ namespace com.clusterrr.hakchi_gui
                     }
                     finally
                     {
-                        // Show the new state. The menu ticks of the folder modes are not covered by SyncConsoleType.
+                        // Show the new state
                         lastConsoleType = ConsoleType.Unknown;
                         SyncConsoleType();
-                        foreach (var item in pagesfoldersTypeToolStripMenuItem.DropDownItems)
-                            if (item is ToolStripMenuItem && item != maximumGamesPerFolderToolStripMenuItem && form.Folders.Checked)
-                                (item as ToolStripMenuItem).Checked = item == customToolStripMenuItem;
+                        ShowFoldersMode();
                     }
                 }
 #if READBACK_TEST

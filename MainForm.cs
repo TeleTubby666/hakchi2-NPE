@@ -188,7 +188,7 @@ namespace com.clusterrr.hakchi_gui
                 var version = Assembly.GetExecutingAssembly().GetName().Version;
                 Text = string.Format("hakchi2 - v{0}.{1:D2}{2}", version.Major, version.Build, (version.Revision < 10) ?
                     ("rc" + version.Revision.ToString()) : (version.Revision > 20 ? ((char)('a' + (version.Revision - 20) / 10)).ToString() : ""))
- + " + read-back test 2"
+ + " + read-back test 3"
 #if DEBUG
  + " (debug version"
 #if VERY_DEBUG

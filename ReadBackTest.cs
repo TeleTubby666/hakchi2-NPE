@@ -40,6 +40,7 @@ namespace com.clusterrr.hakchi_gui
                     File.WriteAllLines("cfg.txt", ConfigIni.GetConfigDictionary().Select(o => string.Format("cfg_{0}='{1}'", o.Key, o.Value.Replace("'", "\\'"))).ToArray());
                 }
                 if (step == "read") ReadBackFromConsole();
+                if (step == "read") File.WriteAllText("readback_mode.txt", FoldersModeItem(ConfigIni.FoldersMode).Text + " / " + ConfigIni.MaxGamesPerFolder);
                 if (step == "menu") { settingsToolStripMenuItem.ShowDropDown(); return; }
                 SaveConfig();
             }

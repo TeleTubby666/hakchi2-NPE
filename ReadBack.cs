@@ -48,11 +48,17 @@ namespace com.clusterrr.hakchi_gui
         public readonly List<Setting> Settings = new List<Setting>();
         public readonly List<string> Skipped = new List<string>();
 
+        /// <summary>Folder mode that gives the menu found on the console. Custom: none of the automatic modes does.</summary>
+        public NesMenuCollection.SplitStyle FoldersMode;
+        public byte MaxGamesPerFolder;
+
+        readonly NesDefaultGame[] originalGames;
         readonly string[] knownOriginals;
 
-        public ReadBack(IEnumerable<string> knownOriginals)
+        public ReadBack(IEnumerable<NesDefaultGame> originalGames)
         {
-            this.knownOriginals = knownOriginals.ToArray();
+            this.originalGames = originalGames.ToArray();
+            knownOriginals = this.originalGames.Select(g => g.Code).ToArray();
             WorkDir = Path.Combine(Path.Combine(Program.BaseDirectoryExternal, "readback"), DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss"));
         }
 
@@ -423,6 +429,65 @@ namespace com.clusterrr.hakchi_gui
                 else if (!SameFiles(pc, game.Path)) DifferentGames.Add(game);
             }
             CompareSettings();
+            DetectFoldersMode();
+        }
+
+        // The console does not store the folder mode, so build the menu with every mode and look for the one that gives the same menu
+        void DetectFoldersMode()
+        {
+            FoldersMode = NesMenuCollection.SplitStyle.Custom;
+            MaxGamesPerFolder = ConfigIni.MaxGamesPerFolder;
+            if (ConfigIni.FoldersMode == NesMenuCollection.SplitStyle.Custom && FolderCount > 0) return;
+
+            var elements = Games.Select(g => (INesMenuElement)NesMiniApplication.FromDirectory(g.Path)).OrderBy(g => g.Name)
+                .Concat(originalGames.Where(g => Originals.Contains(g.Code)).Select(g => (INesMenuElement)g)).ToArray();
+            var wanted = MenuSignature(Menus.Keys.Select(k => Menus[k].Where(e => !e.IsFolder).Select(e => e.Code)
+                .Concat(new string[] { "folders:" + Menus[k].Count(e => e.IsFolder) })));
+
+            // The mode chosen on the PC goes first if it fits, then "no folders", then the others in the order of the menu
+            var modes = new List<NesMenuCollection.SplitStyle>();
+            if (ConfigIni.FoldersMode != NesMenuCollection.SplitStyle.Custom) modes.Add(ConfigIni.FoldersMode);
+            modes.Add(NesMenuCollection.SplitStyle.NoSplit);
+            for (byte m = 2; m <= 9; m++) modes.Add((NesMenuCollection.SplitStyle)m);
+            var sizes = new List<byte>() { ConfigIni.MaxGamesPerFolder };
+            for (byte s = 20; s <= 100; s += s < 50 ? (byte)5 : (byte)10) sizes.Add(s); // the sizes offered in the menu
+            foreach (var size in sizes)
+                foreach (var mode in modes)
+                {
+                    var menu = new NesMenuCollection();
+                    menu.AddRange(elements);
+                    try { menu.Split(mode, size); } catch { continue; }
+                    if (MenuSignature(menu) != wanted) continue;
+                    FoldersMode = mode;
+                    MaxGamesPerFolder = size;
+                    return;
+                }
+        }
+
+        static string MenuSignature(NesMenuCollection root)
+        {
+            var menus = new List<NesMenuCollection>() { root };
+            for (int i = 0; i < menus.Count; i++)
+                foreach (var e in menus[i])
+                    if (e is NesMenuFolder && !menus.Contains((e as NesMenuFolder).ChildMenuCollection))
+                        menus.Add((e as NesMenuFolder).ChildMenuCollection);
+            return MenuSignature(menus.Select(m => m.Where(e => !(e is NesMenuFolder)).Select(e => e.Code)
+                .Concat(new string[] { "folders:" + m.Count(e => e is NesMenuFolder) })));
+        }
+
+        // Main menu first, the numbers of the other menus do not matter
+        static string MenuSignature(IEnumerable<IEnumerable<string>> menus)
+        {
+            var lines = menus.Select(m => string.Join(" ", m.OrderBy(c => c, StringComparer.Ordinal).ToArray())).ToArray();
+            return string.Join("\n", lines.Take(1).Concat(lines.Skip(1).OrderBy(l => l, StringComparer.Ordinal)).ToArray());
+        }
+
+        public bool FoldersDiffer
+        {
+            get
+            {
+                return FoldersMode == NesMenuCollection.SplitStyle.Custom || FoldersMode != ConfigIni.FoldersMode || MaxGamesPerFolder != ConfigIni.MaxGamesPerFolder;
+            }
         }
 
         static bool SameFiles(string pc, string console)
@@ -580,10 +645,12 @@ namespace com.clusterrr.hakchi_gui
 
         public void ApplyFolders()
         {
+            ConfigIni.FoldersMode = FoldersMode;
+            ConfigIni.MaxGamesPerFolder = MaxGamesPerFolder;
+            if (FoldersMode != NesMenuCollection.SplitStyle.Custom) return;
             var file = FoldersManagerForm.FoldersXmlPath;
             Directory.CreateDirectory(Path.GetDirectoryName(file));
             File.WriteAllText(file, FoldersXml());
-            ConfigIni.FoldersMode = NesMenuCollection.SplitStyle.Custom;
         }
         #endregion
     }
