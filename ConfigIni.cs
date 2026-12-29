@@ -28,10 +28,10 @@ namespace com.clusterrr.hakchi_gui
         public static byte MaxGamesPerFolderFamicom = 30;
         public static byte MaxGamesPerFolderSnes = 30;
         public static byte MaxGamesPerFolderSuperFamicom = 30;
-        public static NesMenuCollection.SplitStyle FoldersModeNes = NesMenuCollection.SplitStyle.Original_Auto;
-        public static NesMenuCollection.SplitStyle FoldersModeFamicom = NesMenuCollection.SplitStyle.Original_Auto;
-        public static NesMenuCollection.SplitStyle FoldersModeSnes = NesMenuCollection.SplitStyle.Original_Auto;
-        public static NesMenuCollection.SplitStyle FoldersModeSuperFamicom = NesMenuCollection.SplitStyle.Original_Auto;
+        public static NesMenuCollection.SplitStyle FoldersModeNes = NesMenuCollection.SplitStyle.NoSplit;
+        public static NesMenuCollection.SplitStyle FoldersModeFamicom = NesMenuCollection.SplitStyle.NoSplit;
+        public static NesMenuCollection.SplitStyle FoldersModeSnes = NesMenuCollection.SplitStyle.NoSplit;
+        public static NesMenuCollection.SplitStyle FoldersModeSuperFamicom = NesMenuCollection.SplitStyle.NoSplit;
         public static bool AutofireHackNes = false;
         public static bool AutofireHackSnes = false;
         public static bool AutofireXYHack = false;

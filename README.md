@@ -10,6 +10,7 @@ https://github.com/ClusterM/hakchi2
 Based on hakchi2 2.21f, changes so far:
 * Settings -> "Read everything back from the console...": restores games, ticks, folders and settings on the PC from what is on the NES/SNES Mini, for example after a crash. The console is only read, the former state of the PC is kept in the folder `readback`
 * `config.ini` is written safely and the previous version is kept as `config.ini.bak`
+* No folders by default (Settings -> Pages/folders structure)
 * Clear message when folders next to hakchi.exe are missing
 
 ### Features
